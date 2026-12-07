@@ -196,7 +196,8 @@ export class StructuralEvaluator {
   }
 
   private async evaluateIfElse(step: IfElseStep, context: Context): Promise<Result> {
-    const branch = isTruthy(step.condition) ? step.thenSteps : step.elseSteps;
+    const resolved = context.resolver.resolveString(step.condition, 'if-condition');
+    const branch = isTruthy(resolved) ? step.thenSteps : step.elseSteps;
     let lastResult: Result = stepSuccess({});
     for (const child of branch) {
       lastResult = await this.evaluate(child, context);
@@ -206,9 +207,13 @@ export class StructuralEvaluator {
   }
 
   private async evaluateMatch(step: MatchStep, context: Context): Promise<Result> {
+    const resolvedScrutinee = context.resolver.resolve(step.scrutinee);
     for (const matchCase of step.cases) {
-      if (matches(matchCase.pattern, step.scrutinee)) {
-        if (matchCase.guard !== null && !isTruthy(matchCase.guard)) continue;
+      if (matches(matchCase.pattern, resolvedScrutinee)) {
+        if (matchCase.guard !== null) {
+          const resolvedGuard = context.resolver.resolveString(matchCase.guard, 'match-guard');
+          if (!isTruthy(resolvedGuard)) continue;
+        }
         let lastResult: Result = stepSuccess({});
         for (const child of matchCase.steps) {
           lastResult = await this.evaluate(child, context);

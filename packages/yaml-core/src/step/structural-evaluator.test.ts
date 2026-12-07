@@ -267,6 +267,36 @@ describe('StructuralEvaluator', () => {
       expect(thenEntry.action.execute).not.toHaveBeenCalled();
       expect(elseEntry.action.execute).toHaveBeenCalled();
     });
+
+    it('resolves variable condition before evaluating truthiness', async () => {
+      const thenEntry = makeEntry('then-action', stepSuccess({ branch: 'then' }));
+      const elseEntry = makeEntry('else-action');
+      const step: IfElseStep = {
+        kind: 'if-else', name: null, condition: '${var.flag}', decorators: {},
+        thenSteps: [{ kind: 'plugin', name: 't', entry: thenEntry, params: {}, decorators: {} }],
+        elseSteps: [{ kind: 'plugin', name: 'e', entry: elseEntry, params: {}, decorators: {} }],
+      };
+      const resolver = new VariableResolver({}, new Set()).withScope('var', (name) => name === 'flag' ? 'true' : undefined);
+      const result = await new StructuralEvaluator().evaluate(step, makeContext({ resolver }));
+      expect(result.kind).toBe('success');
+      expect(thenEntry.action.execute).toHaveBeenCalled();
+      expect(elseEntry.action.execute).not.toHaveBeenCalled();
+    });
+
+    it('resolves variable condition to false and takes else branch', async () => {
+      const thenEntry = makeEntry('then-action');
+      const elseEntry = makeEntry('else-action', stepSuccess({ branch: 'else' }));
+      const step: IfElseStep = {
+        kind: 'if-else', name: null, condition: '${var.flag}', decorators: {},
+        thenSteps: [{ kind: 'plugin', name: 't', entry: thenEntry, params: {}, decorators: {} }],
+        elseSteps: [{ kind: 'plugin', name: 'e', entry: elseEntry, params: {}, decorators: {} }],
+      };
+      const resolver = new VariableResolver({}, new Set()).withScope('var', (name) => name === 'flag' ? 'false' : undefined);
+      const result = await new StructuralEvaluator().evaluate(step, makeContext({ resolver }));
+      expect(result.kind).toBe('success');
+      expect(thenEntry.action.execute).not.toHaveBeenCalled();
+      expect(elseEntry.action.execute).toHaveBeenCalled();
+    });
   });
 
   describe('match step', () => {
@@ -313,6 +343,56 @@ describe('StructuralEvaluator', () => {
       };
       const result = await new StructuralEvaluator().evaluate(step, makeContext());
       expect(result.kind).toBe('success');
+      expect(defaultEntry.action.execute).toHaveBeenCalled();
+    });
+
+    it('resolves variable scrutinee before matching', async () => {
+      const matchEntry = makeEntry('matched', stepSuccess({ matched: true }));
+      const defaultEntry = makeEntry('default');
+      const step: MatchStep = {
+        kind: 'match', name: null, scrutinee: '${var.state}', decorators: {},
+        cases: [
+          {
+            pattern: valuePattern('active'),
+            guard: null,
+            steps: [{ kind: 'plugin', name: 'm', entry: matchEntry, params: {}, decorators: {} }],
+          },
+          {
+            pattern: defaultPattern(),
+            guard: null,
+            steps: [{ kind: 'plugin', name: 'd', entry: defaultEntry, params: {}, decorators: {} }],
+          },
+        ],
+      };
+      const resolver = new VariableResolver({}, new Set()).withScope('var', (name) => name === 'state' ? 'active' : undefined);
+      const result = await new StructuralEvaluator().evaluate(step, makeContext({ resolver }));
+      expect(result.kind).toBe('success');
+      expect(matchEntry.action.execute).toHaveBeenCalled();
+      expect(defaultEntry.action.execute).not.toHaveBeenCalled();
+    });
+
+    it('resolves variable guard before evaluating truthiness', async () => {
+      const guardedEntry = makeEntry('guarded', stepSuccess({ guarded: true }));
+      const defaultEntry = makeEntry('default', stepSuccess({ fallback: true }));
+      const step: MatchStep = {
+        kind: 'match', name: null, scrutinee: 'hello', decorators: {},
+        cases: [
+          {
+            pattern: valuePattern('hello'),
+            guard: '${var.allowed}',
+            steps: [{ kind: 'plugin', name: 'g', entry: guardedEntry, params: {}, decorators: {} }],
+          },
+          {
+            pattern: defaultPattern(),
+            guard: null,
+            steps: [{ kind: 'plugin', name: 'd', entry: defaultEntry, params: {}, decorators: {} }],
+          },
+        ],
+      };
+      const resolver = new VariableResolver({}, new Set()).withScope('var', (name) => name === 'allowed' ? 'false' : undefined);
+      const result = await new StructuralEvaluator().evaluate(step, makeContext({ resolver }));
+      expect(result.kind).toBe('success');
+      expect(guardedEntry.action.execute).not.toHaveBeenCalled();
       expect(defaultEntry.action.execute).toHaveBeenCalled();
     });
   });
