@@ -1,0 +1,22 @@
+name: "L2 — loop until with variable conditions"
+vars:
+  done: "true"
+tests:
+  - name: "loop exits on first iteration when until is immediately true"
+    steps:
+      - log: "loop body"
+        loop:
+          count: 5
+          until: "${var.done}"
+        capture: result
+      - assertThat: "${result.message}"
+        equals: "loop body"
+
+  - name: "loop runs all iterations when no until condition"
+    steps:
+      - log: "iteration"
+        loop:
+          count: 3
+        capture: result
+      - assertThat: "${result.message}"
+        equals: "iteration"

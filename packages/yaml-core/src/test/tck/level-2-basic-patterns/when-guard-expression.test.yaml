@@ -1,0 +1,30 @@
+name: "L2 — when/guard decorator with variable conditions"
+vars:
+  enabled: "true"
+  disabled: "false"
+tests:
+  - name: "when guard allows step when variable is truthy"
+    steps:
+      - log: "guarded step"
+        when: "${var.enabled}"
+        capture: result
+      - assertThat: "${result.message}"
+        equals: "guarded step"
+
+  - name: "when guard skips step when variable is falsy"
+    steps:
+      - log: "should not run"
+        when: "${var.disabled}"
+        capture: skipped
+      - log: "after guard"
+        capture: result
+      - assertThat: "${result.message}"
+        equals: "after guard"
+
+  - name: "if decorator key acts as guard"
+    steps:
+      - log: "if-guarded"
+        if: "${var.enabled}"
+        capture: result
+      - assertThat: "${result.message}"
+        equals: "if-guarded"
