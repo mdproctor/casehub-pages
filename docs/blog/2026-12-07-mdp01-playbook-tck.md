@@ -73,11 +73,41 @@ Both runtimes register vars under a `var` prefix, so fixtures use `${var.greetin
 
 Seven L1 tests cover variable resolution (simple, nested, default value, multi-expression, numeric) and linear execution order with capture chaining. Four L2 tests cover timeout pass-through, retry on success, and capture storage with overwrite. All 11 pass.
 
+## The expression evaluation gap
+
+Gap H2 — "type-aware expression resolution" — was the original parity audit's biggest item, estimated at XL. The reframing to outcome verification dropped it to M, but the work still needed doing. What we found was more specific than the audit suggested.
+
+The `StructuralEvaluator` had an inconsistency. Its decorator chain already resolved variables before evaluation — the `WhenDecorator` calls `context.resolver.resolveString()` before `isTruthy()`, and the `LoopDecorator` does the same for `until:` conditions. But `evaluateIfElse` and `evaluateMatch` didn't. They passed the raw YAML string straight to `isTruthy()` and `matches()`.
+
+A playbook with `if: "${var.flag}"` would pass the literal string `"${var.flag}"` to `isTruthy()`, which would throw — it doesn't recognise `${var.flag}` as a boolean value. The condition was never resolved. The same bug hit match scrutinees (`match: "${var.state}"` would try to match the literal string `"${var.state}"` against pattern values) and match guards.
+
+![Expression resolution — before and after the evaluator fix](images/expression-resolution-flow.svg)
+
+The fix was five lines. Three resolution points in `structural-evaluator.ts`:
+
+```typescript
+// evaluateIfElse — resolve before isTruthy
+const resolved = context.resolver.resolveString(step.condition, 'if-condition');
+const branch = isTruthy(resolved) ? step.thenSteps : step.elseSteps;
+
+// evaluateMatch — resolve() not resolveString(), preserves type
+const resolvedScrutinee = context.resolver.resolve(step.scrutinee);
+
+// match guard — resolveString before isTruthy
+const resolvedGuard = context.resolver.resolveString(matchCase.guard, 'match-guard');
+```
+
+The scrutinee uses `resolve()` instead of `resolveString()` because `matches()` takes `unknown` and needs to preserve the original type. If the scrutinee resolves to an object, stringifying it would break structural pattern matching. `resolve()` returns the raw value when the entire string is a single `${...}` expression.
+
+We wrote 23 TCK fixtures across all five expression surfaces: if-else conditions with every truthy/falsy edge case (`true`/`false`, `yes`/`no`, `on`/`off`, `1`/`0`, default fallback), match with variable scrutinee and guard, variable interpolation in step parameters, `when`/`if` decorator guards, and `loop until:` termination conditions. The fixtures follow the existing TCK structure — L1 for structural features (if-else, match, variable interpolation), L2 for decorators (when-guard, loop-until).
+
+There's a known limitation we chose to accept. The TS port's `isTruthy()` only handles boolean strings. Platform's MVEL evaluates arbitrary expressions — `count > 0` would work there but throw here. For this M-scoped work, the fixtures use boolean-string values only. Full expression-engine integration with the condition path is a future enhancement, not a conformance gap.
+
 ## Conformance status
 
 ![Pages executor conformance — per-level status](images/tck-conformance-status.svg)
 
-50 TCK tests pass. 5 gaps closed. 14 tracking issues filed for the remaining open gaps (#770–#783). The conformance declaration is in `docs/conformance.md` — it reports PASS for schema acceptance and L4 (Advanced), PARTIAL for levels 1, 2, 3, and 5 with specific issue references for each gap.
+73 TCK tests pass. 6 gaps closed. 13 tracking issues remain (#771–#783). The conformance declaration is in `docs/conformance.md` — it reports PASS for schema acceptance and L4 (Advanced), PARTIAL for levels 1, 2, 3, and 5 with specific issue references for each gap.
 
 L4's full pass is worth noting. Orchestration — signals, semaphores, channels, state machines, barriers, quorum, all of it — is at complete parity. The TS port implemented every orchestration primitive. The remaining gaps cluster around infrastructure SPIs (FailureRecoveryHandler, CompositeStepExecutionListener, OTelStepExecutionListener) and template match dispatch. These are real work but not conceptually hard. The largest remaining gap is N9 (template match dispatch with `UnifiedTemplateRegistry` and `MatchCompiler`) at effort L. Everything else is M or below.
 
