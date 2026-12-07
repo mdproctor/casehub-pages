@@ -1,0 +1,45 @@
+name: "L1 — match with variable scrutinee and guard"
+vars:
+  state: "active"
+  guard_flag: "true"
+  guard_deny: "false"
+tests:
+  - name: "resolves variable scrutinee and matches pattern"
+    steps:
+      - match: "${var.state}"
+        cases:
+          - when: "active"
+            assert: "true"
+          - when: "inactive"
+            assert: "false"
+          - default:
+              - assert: "false"
+
+  - name: "variable scrutinee falls through to default"
+    steps:
+      - match: "${var.state}"
+        cases:
+          - when: "pending"
+            assert: "false"
+          - default:
+              - assert: "true"
+
+  - name: "guard allows match when truthy"
+    steps:
+      - match: "${var.state}"
+        cases:
+          - when: "active"
+            guard: "${var.guard_flag}"
+            assert: "true"
+          - default:
+              - assert: "false"
+
+  - name: "guard blocks match when falsy"
+    steps:
+      - match: "${var.state}"
+        cases:
+          - when: "active"
+            guard: "${var.guard_deny}"
+            assert: "false"
+          - default:
+              - assert: "true"
