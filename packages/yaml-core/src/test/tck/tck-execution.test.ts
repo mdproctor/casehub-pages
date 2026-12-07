@@ -24,6 +24,9 @@ import type {
   WaitResult,
 } from '../../step/recovery.js';
 import { createFileSystemModuleLoader, ModuleNotFoundError } from '../../module-loader.js';
+import type { StepExecutionListener } from '../../step/step-execution-listener.js';
+import { CompositeStepExecutionListener } from '../../step/step-execution-listener.js';
+import type { PluginStep } from '../../step/walker.js';
 
 const __dirname_resolved = dirname(fileURLToPath(import.meta.url));
 
@@ -136,10 +139,11 @@ async function runTckTest(
   steps: Record<string, unknown>[],
   vars: Record<string, unknown> = {},
   waitProvider?: WaitProvider,
+  listener?: StepExecutionListener,
 ): Promise<Result> {
   const catalog = new TckCatalog();
   const resolved = Walker.resolve(steps, catalog);
-  const evaluator = new StructuralEvaluator();
+  const evaluator = new StructuralEvaluator([], listener);
   const scope = new DefaultScenarioScope();
   const services = new MapServiceRegistry();
   if (waitProvider) {
@@ -455,6 +459,44 @@ function resolveWaitProvider(test: Record<string, unknown>): WaitProvider | unde
   };
 }
 
+class ThrowingListener implements StepExecutionListener {
+  beforeStep(): void { throw new Error('listener boom'); }
+  afterStep(): void { throw new Error('listener boom'); }
+}
+
+function resolveListeners(config?: { count?: number; throwAt?: number }):
+  { listener: StepExecutionListener | undefined; calls: string[] } {
+  if (!config || !config.count) return { listener: undefined, calls: [] };
+
+  const calls: string[] = [];
+  const all: StepExecutionListener[] = [];
+
+  for (let i = 0; i < config.count; i++) {
+    if (config.throwAt === i) {
+      all.push(new ThrowingListener());
+    } else {
+      const prefix = `l${i}`;
+      all.push({
+        beforeStep(step: ResolvedStep) {
+          const actionName = step.kind === 'plugin'
+            ? (step as PluginStep).entry.qualifiedName : step.kind;
+          calls.push(`${prefix}:before:${actionName}`);
+        },
+        afterStep(step: ResolvedStep, result: Result) {
+          const actionName = step.kind === 'plugin'
+            ? (step as PluginStep).entry.qualifiedName : step.kind;
+          calls.push(`${prefix}:after:${actionName}:${result.kind}`);
+        },
+      });
+    }
+  }
+
+  return {
+    listener: all.length === 1 ? all[0]! : new CompositeStepExecutionListener(...all),
+    calls,
+  };
+}
+
 describe('TCK execution', () => {
   const fixtures = discoverFixtures(5);
 
@@ -465,6 +507,7 @@ describe('TCK execution', () => {
 
       for (const test of doc.tests ?? []) {
         it(test.name, async () => {
+          const { listener, calls: listenerCalls } = resolveListeners(test.listener);
           const handlers = resolveHandlers(test.recovery);
           if (handlers.length > 0) {
             const provider = resolveProvider(test.recovery);
@@ -476,12 +519,16 @@ describe('TCK execution', () => {
             }
           } else {
             const waitProv = resolveWaitProvider(test);
-            const result = await runTckTest(test.steps, test.vars ?? doc.vars ?? {}, waitProv);
+            const result = await runTckTest(test.steps, test.vars ?? doc.vars ?? {}, waitProv, listener);
             if (test.expectFailure) {
               expect(result.kind).toBe('failure');
             } else {
               expect(result.kind).toBe('success');
             }
+          }
+
+          if (test.expectListenerCalls) {
+            expect(listenerCalls).toEqual(test.expectListenerCalls);
           }
         });
       }

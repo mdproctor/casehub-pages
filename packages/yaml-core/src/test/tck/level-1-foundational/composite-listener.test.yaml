@@ -1,0 +1,45 @@
+name: "L1 — composite step execution listener"
+tests:
+  - name: "single listener receives before/after for each step"
+    listener:
+      count: 1
+    steps:
+      - log: "first"
+        capture: a
+      - log: "second"
+        capture: b
+      - assertThat: "${a.message}"
+        equals: "first"
+    expectListenerCalls:
+      - "l0:before:log"
+      - "l0:after:log:success"
+      - "l0:before:log"
+      - "l0:after:log:success"
+      - "l0:before:assertThat"
+      - "l0:after:assertThat:success"
+
+  - name: "multiple listeners called in registration order"
+    listener:
+      count: 2
+    steps:
+      - log: "hello"
+    expectListenerCalls:
+      - "l0:before:log"
+      - "l1:before:log"
+      - "l0:after:log:success"
+      - "l1:after:log:success"
+
+  - name: "listener failure does not prevent step execution"
+    listener:
+      count: 2
+      throwAt: 0
+    steps:
+      - log: "still works"
+        capture: out
+      - assertThat: "${out.message}"
+        equals: "still works"
+    expectListenerCalls:
+      - "l1:before:log"
+      - "l1:after:log:success"
+      - "l1:before:assertThat"
+      - "l1:after:assertThat:success"
