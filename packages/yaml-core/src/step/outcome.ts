@@ -7,7 +7,7 @@ export interface StepOutcomeEntry {
   readonly startedAt: number;
   readonly completedAt: number;
   readonly duration: number;
-  readonly result: 'success' | 'failure' | 'skipped';
+  readonly result: 'success' | 'failure' | 'skipped' | 'recovered';
   readonly error?: { readonly message: string; readonly failureCategory?: string | undefined } | undefined;
   readonly decorators?: readonly string[] | undefined;
 }
