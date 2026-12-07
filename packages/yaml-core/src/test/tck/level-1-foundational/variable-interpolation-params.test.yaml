@@ -1,0 +1,41 @@
+name: "L1 — variable interpolation in step parameters"
+vars:
+  name: "Alice"
+  nested:
+    city: "London"
+  count: 42
+tests:
+  - name: "interpolates variable in log message"
+    steps:
+      - log: "Hello ${var.name}"
+        capture: result
+      - assertThat: "${result.message}"
+        contains: "Hello Alice"
+
+  - name: "interpolates nested object field"
+    steps:
+      - log: "City is ${var.nested.city}"
+        capture: result
+      - assertThat: "${result.message}"
+        contains: "City is London"
+
+  - name: "interpolates multiple variables in one param"
+    steps:
+      - log: "${var.name} lives in ${var.nested.city}"
+        capture: result
+      - assertThat: "${result.message}"
+        contains: "Alice"
+
+  - name: "default value when variable is missing"
+    steps:
+      - log: "${var.unknown:-fallback}"
+        capture: result
+      - assertThat: "${result.message}"
+        equals: "fallback"
+
+  - name: "numeric variable resolves as string"
+    steps:
+      - log: "count is ${var.count}"
+        capture: result
+      - assertThat: "${result.message}"
+        contains: "count is 42"
