@@ -69,6 +69,9 @@ export { terminalState, completionDrivenState, eventDrivenState } from './scenar
 export type { PluginRegistration } from './plugin-registry.js';
 export { PluginRegistry } from './plugin-registry.js';
 
+export type { PluginMeta, PluginInputSpec } from './plugin-scanner.js';
+export { toKebabCase, scanPlugin } from './plugin-scanner.js';
+
 export type { InvokeHandler } from './invoke/invoke-handler.js';
 export { McpInvokeHandler } from './invoke/mcp-handler.js';
 export { RestInvokeHandler } from './invoke/rest-handler.js';
