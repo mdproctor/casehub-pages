@@ -1,0 +1,64 @@
+name: "L1 — if-else with variable conditions"
+vars:
+  truthy_flag: "true"
+  falsy_flag: "false"
+  yes_flag: "yes"
+  no_flag: "no"
+  one_flag: "1"
+  zero_flag: "0"
+tests:
+  - name: "takes then branch when variable resolves to true"
+    steps:
+      - if: "${var.truthy_flag}"
+        then:
+          - assert: "true"
+        else:
+          - assert: "false"
+
+  - name: "takes else branch when variable resolves to false"
+    steps:
+      - if: "${var.falsy_flag}"
+        then:
+          - assert: "false"
+        else:
+          - assert: "true"
+
+  - name: "truthy edge case — yes"
+    steps:
+      - if: "${var.yes_flag}"
+        then:
+          - assert: "true"
+        else:
+          - assert: "false"
+
+  - name: "falsy edge case — no"
+    steps:
+      - if: "${var.no_flag}"
+        then:
+          - assert: "false"
+        else:
+          - assert: "true"
+
+  - name: "truthy edge case — 1"
+    steps:
+      - if: "${var.one_flag}"
+        then:
+          - assert: "true"
+        else:
+          - assert: "false"
+
+  - name: "falsy edge case — 0"
+    steps:
+      - if: "${var.zero_flag}"
+        then:
+          - assert: "false"
+        else:
+          - assert: "true"
+
+  - name: "default value fallback in condition"
+    steps:
+      - if: "${var.missing:-true}"
+        then:
+          - assert: "true"
+        else:
+          - assert: "false"
