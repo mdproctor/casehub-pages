@@ -10,7 +10,7 @@
 | Level | Name | Status | Notes |
 |-------|------|--------|-------|
 | Schema | Schema acceptance | PASS | 39 schema-acceptance tests pass |
-| 1 | Foundational | PARTIAL | H2 (#770), N5 (#775), N6 (#776), N8 (#777), N9 (#778), N13 (#780), L4-vis (#783) pending |
+| 1 | Foundational | PARTIAL | N5 (#775), N6 (#776), N8 (#777), N9 (#778), N13 (#780), L4-vis (#783) pending |
 | 2 | Basic Patterns | PARTIAL | N1 (#771), N10 (#779), L2-badges (#781) pending |
 | 3 | Intermediate | PARTIAL | N4 (#774) pending |
 | 4 | Advanced | PASS | Full parity — orchestration is structural |
@@ -19,9 +19,9 @@
 ## TCK Test Results
 
 - Schema acceptance: 39/39 pass
-- L1 execution: 7/7 pass (variable resolution, linear execution)
-- L2 execution: 4/4 pass (timeout, retry, capture)
-- Total: 50/50 pass
+- L1 execution: 23/23 pass (variable resolution, linear execution, if-else conditions, match expression, variable interpolation)
+- L2 execution: 9/9 pass (timeout, retry, capture, when-guard, loop-until)
+- Total: 71/71 pass
 
 ## Closed Gaps (This Plan)
 
@@ -32,6 +32,7 @@
 | N11 | Added `DomainVariableSource` interface and `withDomainSources()` method |
 | N7 | Walker REMOVED_KEYS already rejects `steps:`/`do:` at all levels |
 | N12 | Not applicable — TS YAML 1.2 core schema leaves dates as strings |
+| H2 | Fixed variable resolution in evaluateIfElse/evaluateMatch; 21 TCK fixtures verify outcome parity |
 
 ## Printout Model
 
