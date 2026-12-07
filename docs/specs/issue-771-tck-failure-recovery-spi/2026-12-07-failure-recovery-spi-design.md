@@ -162,9 +162,9 @@ tests:
 ```
 
 The `config.recovery` section tells the runner to:
-- Register an `unmet-requirement` handler (built-in test handler)
-- Define inline sub-playbook steps under `config.recovery.actions`
-- `failUntilCall: N` on a step means the action fails on calls 1..N-1 and succeeds on call N
+- Register an `unmet-requirement` handler (built-in test handler that maps `failureCategory: 'unmet-requirement'` to a `run-playbook` action)
+- Define inline sub-playbook steps under `config.recovery.actions` — the runner resolves `setup-playbook` references against these inline definitions (not the filesystem), making fixtures self-contained and portable
+- `failUntilCall: N` on a step means the action fails on calls 1..N-1 and succeeds on call N (the runner tracks per-action call counts)
 
 Planned test cases:
 1. **recovery-succeeds**: step fails → handler prescribes setup playbook → re-run succeeds
