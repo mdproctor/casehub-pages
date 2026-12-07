@@ -8,6 +8,7 @@ import type {
 import type { StreamingStepFactory } from './streaming-types.js';
 import { stepSuccess, stepFailure, stepFailureWithCategory, MapServiceRegistry } from './walker.js';
 import { StructuralEvaluator } from './structural-evaluator.js';
+import type { StepExecutionListener } from './step-execution-listener.js';
 import type { Context } from './decorator-chain.js';
 import { DefaultScenarioScope } from '../orchestration/scenario-scope.js';
 import { VariableResolver } from '../variable-resolver.js';
@@ -993,5 +994,92 @@ describe('StructuralEvaluator', () => {
         expect(result.output.count).toBe(42);
       }
     });
+  });
+});
+
+describe('StepExecutionListener integration', () => {
+  it('calls listener beforeStep and afterStep around dispatch', async () => {
+    const calls: string[] = [];
+    const listener: StepExecutionListener = {
+      beforeStep(step) { calls.push(`before:${step.name}`); },
+      afterStep(step, result) { calls.push(`after:${step.name}:${result.kind}`); },
+    };
+    const evaluator = new StructuralEvaluator([], listener);
+    const step: PluginStep = {
+      kind: 'plugin',
+      name: 'test-step',
+      params: {},
+      decorators: {},
+      entry: {
+        qualifiedName: 'test',
+        definition: { name: 'test', inputs: {}, outputs: {} },
+        action: { async execute() { return stepSuccess({ done: true }); } },
+      },
+      annotations: [],
+    };
+    const ctx: Context = {
+      params: {},
+      services: new MapServiceRegistry(),
+      scope: new DefaultScenarioScope(),
+      stepName: 'test-step',
+      resolver: new VariableResolver({}, new Set()),
+    };
+    await evaluator.evaluate(step, ctx);
+    expect(calls).toEqual(['before:test-step', 'after:test-step:success']);
+  });
+
+  it('works without listener (backward compatible)', async () => {
+    const evaluator = new StructuralEvaluator();
+    const step: PluginStep = {
+      kind: 'plugin',
+      name: 'compat-test',
+      params: {},
+      decorators: {},
+      entry: {
+        qualifiedName: 'test',
+        definition: { name: 'test', inputs: {}, outputs: {} },
+        action: { async execute() { return stepSuccess({ ok: true }); } },
+      },
+      annotations: [],
+    };
+    const ctx: Context = {
+      params: {},
+      services: new MapServiceRegistry(),
+      scope: new DefaultScenarioScope(),
+      stepName: 'compat-test',
+      resolver: new VariableResolver({}, new Set()),
+    };
+    const result = await evaluator.evaluate(step, ctx);
+    expect(result.kind).toBe('success');
+  });
+
+  it('calls listener afterStep with failure result', async () => {
+    const calls: string[] = [];
+    const listener: StepExecutionListener = {
+      beforeStep(step) { calls.push(`before:${step.name}`); },
+      afterStep(step, result) { calls.push(`after:${step.name}:${result.kind}`); },
+    };
+    const evaluator = new StructuralEvaluator([], listener);
+    const step: PluginStep = {
+      kind: 'plugin',
+      name: 'fail-step',
+      params: {},
+      decorators: {},
+      entry: {
+        qualifiedName: 'test',
+        definition: { name: 'test', inputs: {}, outputs: {} },
+        action: { async execute() { return stepFailure('intentional'); } },
+      },
+      annotations: [],
+    };
+    const ctx: Context = {
+      params: {},
+      services: new MapServiceRegistry(),
+      scope: new DefaultScenarioScope(),
+      stepName: 'fail-step',
+      resolver: new VariableResolver({}, new Set()),
+    };
+    await evaluator.evaluate(step, ctx);
+    expect(calls).toEqual(['before:fail-step', 'after:fail-step:failure']);
   });
 });

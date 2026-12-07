@@ -18,13 +18,16 @@ import type { ObjectVariableSource } from '../types.js';
 import { InjectionResolver } from '../annotation/injection-resolver.js';
 import type { Annotation } from '../annotation/annotation-map.js';
 import { hasExpressionParams, resolvePluginParams } from './expression-resolver.js';
+import type { StepExecutionListener } from './step-execution-listener.js';
 import type { ExpressionEngineRegistry } from '../expression/expression-engine-registry.js';
 
 export class StructuralEvaluator {
   private readonly invokeHandlers: InvokeHandler[];
+  private readonly listener?: StepExecutionListener;
 
-  constructor(invokeHandlers: InvokeHandler[] = []) {
+  constructor(invokeHandlers: InvokeHandler[] = [], listener?: StepExecutionListener) {
     this.invokeHandlers = invokeHandlers;
+    this.listener = listener;
   }
   async evaluate(step: ResolvedStep, context: Context): Promise<Result> {
     let processedStep = step;
@@ -35,7 +38,9 @@ export class StructuralEvaluator {
         processedStep = { ...step, params: augmented } as ResolvedStep;
       }
     }
+    this.listener?.beforeStep(step);
     const result = await this.dispatch(processedStep, context);
+    this.listener?.afterStep(step, result, {});
     if (step.name && result.kind === 'success') {
       context.scope.resultStore().recordSuccess(step.name, result.output);
     } else if (step.name && result.kind === 'failure') {
