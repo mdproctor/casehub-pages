@@ -19,9 +19,9 @@
 ## TCK Test Results
 
 - Schema acceptance: 39/39 pass
-- L1 execution: 23/23 pass (variable resolution, linear execution, if-else conditions, match expression, variable interpolation)
+- L1 execution: 25/25 pass (variable resolution, linear execution, if-else conditions, match expression, variable interpolation)
 - L2 execution: 9/9 pass (timeout, retry, capture, when-guard, loop-until)
-- Total: 71/71 pass
+- Total: 73/73 pass
 
 ## Closed Gaps (This Plan)
 

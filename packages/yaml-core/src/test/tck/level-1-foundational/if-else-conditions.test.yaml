@@ -6,6 +6,8 @@ vars:
   no_flag: "no"
   one_flag: "1"
   zero_flag: "0"
+  on_flag: "on"
+  off_flag: "off"
 tests:
   - name: "takes then branch when variable resolves to true"
     steps:
@@ -50,6 +52,22 @@ tests:
   - name: "falsy edge case — 0"
     steps:
       - if: "${var.zero_flag}"
+        then:
+          - assert: "false"
+        else:
+          - assert: "true"
+
+  - name: "truthy edge case — on"
+    steps:
+      - if: "${var.on_flag}"
+        then:
+          - assert: "true"
+        else:
+          - assert: "false"
+
+  - name: "falsy edge case — off"
+    steps:
+      - if: "${var.off_flag}"
         then:
           - assert: "false"
         else:
