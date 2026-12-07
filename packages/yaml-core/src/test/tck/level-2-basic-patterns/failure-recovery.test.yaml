@@ -1,0 +1,39 @@
+name: "L2 — failure recovery"
+tests:
+  - name: "recovery via handler succeeds on retry"
+    recovery:
+      handlers: ["unmet-requirement"]
+    steps:
+      - require-capability:
+          capability: sms
+          failUntilCall: 2
+        capture: output
+      - assertThat: "${output.satisfied}"
+        equals: "true"
+
+  - name: "no matching handler leaves step failed"
+    expectFailure: true
+    steps:
+      - require-capability:
+          capability: sms
+          failUntilCall: 999
+
+  - name: "resolved action marks step recovered without re-run"
+    recovery:
+      handlers: ["always-resolve"]
+    steps:
+      - require-capability:
+          capability: sms
+          failUntilCall: 999
+        capture: output
+      - assertThat: "${output.resolved}"
+        equals: "true"
+
+  - name: "unrecoverable action stays failed with enriched detail"
+    recovery:
+      handlers: ["always-unrecoverable"]
+    expectFailure: true
+    steps:
+      - require-capability:
+          capability: sms
+          failUntilCall: 999
