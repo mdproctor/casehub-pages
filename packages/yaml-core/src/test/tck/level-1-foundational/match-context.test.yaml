@@ -1,0 +1,32 @@
+name: match context variable binding
+tests:
+  - name: match map context field access
+    vars:
+      data:
+        status: open
+        priority: high
+    steps:
+      - match: ${var.data}
+        cases:
+          - pattern:
+              status: open
+            assertThat: ${match.priority}
+            equals: high
+    expected:
+      result: success
+
+  - name: match map context multiple fields
+    vars:
+      data:
+        status: open
+        priority: high
+        assignee: alice
+    steps:
+      - match: ${var.data}
+        cases:
+          - pattern:
+              status: open
+            assertThat: ${match.assignee}
+            equals: alice
+    expected:
+      result: success

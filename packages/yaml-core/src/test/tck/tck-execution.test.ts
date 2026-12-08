@@ -31,6 +31,8 @@ import type { PluginStep } from '../../step/walker.js';
 import { OTelStepExecutionListener } from '../../step/otel-step-execution-listener.js';
 import { SpanStatusCode } from '@opentelemetry/api';
 import type { Tracer, Span, SpanOptions } from '@opentelemetry/api';
+import { InMemoryTemplateRegistry } from '../../step/template-registry.js';
+import type { UnifiedTemplateRegistry } from '../../step/template-registry.js';
 
 const __dirname_resolved = dirname(fileURLToPath(import.meta.url));
 
@@ -117,6 +119,20 @@ class TckCatalog implements Catalog {
   }
 }
 
+function createTckTemplateRegistry(): UnifiedTemplateRegistry {
+  const reg = new InMemoryTemplateRegistry();
+  reg.register({
+    name: 'test-greetings',
+    templates: {
+      greet: { name: 'greet', patterns: ['hello ${name}', 'hi ${name}'], variables: {} },
+      farewell: { name: 'farewell', patterns: ['goodbye ${name}'], variables: {} },
+    },
+    language: 'en',
+    version: 0,
+  });
+  return reg;
+}
+
 function buildVarResolver(vars: Record<string, unknown>): VariableResolver {
   const varSource: ObjectVariableSource = {
     resolve(name: string): unknown {
@@ -147,7 +163,7 @@ async function runTckTest(
 ): Promise<Result> {
   const catalog = new TckCatalog();
   const resolved = Walker.resolve(steps, catalog);
-  const evaluator = new StructuralEvaluator([], listener);
+  const evaluator = new StructuralEvaluator([], listener, createTckTemplateRegistry());
   const scope = new DefaultScenarioScope();
   const services = new MapServiceRegistry();
   if (waitProvider) {

@@ -24,10 +24,12 @@ import type { ExpressionEngineRegistry } from '../expression/expression-engine-r
 export class StructuralEvaluator {
   private readonly invokeHandlers: InvokeHandler[];
   private readonly listener?: StepExecutionListener;
+  private readonly templateRegistry?: import('./template-registry.js').UnifiedTemplateRegistry;
 
-  constructor(invokeHandlers: InvokeHandler[] = [], listener?: StepExecutionListener) {
+  constructor(invokeHandlers: InvokeHandler[] = [], listener?: StepExecutionListener, templateRegistry?: import('./template-registry.js').UnifiedTemplateRegistry) {
     this.invokeHandlers = invokeHandlers;
     this.listener = listener;
+    this.templateRegistry = templateRegistry;
   }
   async evaluate(step: ResolvedStep, context: Context): Promise<Result> {
     let processedStep = step;
@@ -213,6 +215,9 @@ export class StructuralEvaluator {
   }
 
   private async evaluateMatch(step: MatchStep, context: Context): Promise<Result> {
+    if (step.templateSpec) {
+      return this.evaluateTemplateMatch(step.templateSpec, context);
+    }
     const resolvedScrutinee = context.resolver.resolve(step.scrutinee);
     for (const matchCase of step.cases) {
       if (matches(matchCase.pattern, resolvedScrutinee)) {
@@ -220,15 +225,74 @@ export class StructuralEvaluator {
           const resolvedGuard = context.resolver.resolveString(matchCase.guard, 'match-guard');
           if (!isTruthy(resolvedGuard)) continue;
         }
+        const matchResolver = typeof resolvedScrutinee === 'object' && resolvedScrutinee !== null && !Array.isArray(resolvedScrutinee)
+          ? context.resolver.withObjectScope('match', resolvedScrutinee as Record<string, unknown>)
+          : context.resolver.withObjectScope('match', { '': resolvedScrutinee });
+        const matchContext = { ...context, resolver: matchResolver };
         let lastResult: Result = stepSuccess({});
         for (const child of matchCase.steps) {
-          lastResult = await this.evaluate(child, context);
+          lastResult = await this.evaluate(child, matchContext);
           if (lastResult.kind === 'failure') return lastResult;
         }
         return lastResult;
       }
     }
     return stepSuccess({});
+  }
+
+  private async evaluateTemplateMatch(spec: import('./template-registry.js').TemplateMatchSpec, context: Context): Promise<Result> {
+    const inputValue = context.resolver.resolve(spec.inputExpression);
+    const input = String(inputValue);
+
+    if (!this.templateRegistry) {
+      return stepFailure('Template matching requires a UnifiedTemplateRegistry but none is configured');
+    }
+
+    const result = this.templateRegistry.match(spec.namespace, input);
+
+    if (result.kind === 'matched') {
+      const handler = spec.handlers[result.templateName];
+      if (!handler) {
+        return this.evaluateUnmatchedTemplate(spec, input, null, context);
+      }
+      let enriched = context.resolver.withObjectScope(result.templateName, result.fields);
+      enriched = enriched.withObjectScope('_tmatch', {
+        namespace: result.namespace,
+        template: result.templateName,
+        score: String(result.score),
+        version: String(result.version),
+      });
+      const handlerCtx = { ...context, resolver: enriched };
+      let lastResult: Result = stepSuccess({});
+      for (const child of handler) {
+        lastResult = await this.evaluate(child, handlerCtx);
+        if (lastResult.kind === 'failure') return lastResult;
+      }
+      return lastResult;
+    }
+
+    return this.evaluateUnmatchedTemplate(spec, input, result.kind === 'near-miss' ? result : null, context);
+  }
+
+  private async evaluateUnmatchedTemplate(
+    spec: import('./template-registry.js').TemplateMatchSpec, input: string,
+    nearMiss: { suggestedTemplate: string; suggestedFormat: string } | null,
+    context: Context,
+  ): Promise<Result> {
+    if (spec.unmatchedHandler.length === 0) return stepSuccess({});
+    const enriched = context.resolver.withObjectScope('_tmatch', {
+      input,
+      namespace: spec.namespace,
+      nearMiss: nearMiss?.suggestedTemplate ?? null,
+      suggestedFormat: nearMiss?.suggestedFormat ?? null,
+    });
+    const unmatchedCtx = { ...context, resolver: enriched };
+    let lastResult: Result = stepSuccess({});
+    for (const child of spec.unmatchedHandler) {
+      lastResult = await this.evaluate(child, unmatchedCtx);
+      if (lastResult.kind === 'failure') return lastResult;
+    }
+    return lastResult;
   }
 
   private async evaluateTryCatchFinally(step: TryCatchFinallyStep, context: Context): Promise<Result> {

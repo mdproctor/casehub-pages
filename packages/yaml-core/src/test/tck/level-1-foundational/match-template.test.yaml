@@ -1,0 +1,45 @@
+name: template match dispatch
+tests:
+  - name: matched handler receives extracted fields
+    vars:
+      text: hello Alice
+    steps:
+      - match:
+          namespace: test-greetings
+          input: ${var.text}
+          on:
+            greet:
+              - assertThat: ${greet.name}
+                equals: Alice
+    expected:
+      result: success
+
+  - name: unmatched fallback executes
+    vars:
+      text: unknown input
+    steps:
+      - match:
+          namespace: test-greetings
+          input: ${var.text}
+          on:
+            greet:
+              - log: should not run
+          unmatched:
+            - assertThat: ${_tmatch.input}
+              equals: unknown input
+    expected:
+      result: success
+
+  - name: tmatch metadata available
+    vars:
+      text: hello Bob
+    steps:
+      - match:
+          namespace: test-greetings
+          input: ${var.text}
+          on:
+            greet:
+              - assertThat: ${_tmatch.namespace}
+                equals: test-greetings
+    expected:
+      result: success
