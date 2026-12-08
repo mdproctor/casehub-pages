@@ -259,4 +259,20 @@ describe('DomainAnnotationHandler SPI', () => {
     expect(received[0]!.kind).toBe('plugin');
     expect((received[0]! as PluginStep).annotations).toHaveLength(1);
   });
+
+  it('annotation on parallel step itself survives resolve (#786)', () => {
+    const yaml = `- log: first\n#@audit(PII)\n- parallel:\n  - log: a\n  - log: b`;
+    const steps = Walker.resolve([{ log: 'first' }, { parallel: [{ log: 'a' }, { log: 'b' }] }], createCatalog(), yaml);
+
+    expect(steps).toHaveLength(2);
+    expect(steps[1]!.kind).toBe('parallel');
+    expect(steps[1]!.annotations).toHaveLength(1);
+    expect(steps[1]!.annotations[0]!.name).toBe('audit');
+
+    const received: ResolvedStep[] = [];
+    const handler: DomainAnnotationHandler = (step) => { received.push(step); };
+    Walker.callHandlers(steps, [handler], { documentType: 'playbook', metadata: {} });
+
+    expect(received.some(s => s.kind === 'parallel')).toBe(true);
+  });
 });

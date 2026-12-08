@@ -579,8 +579,8 @@ export class Walker {
         ...(advanceAfter !== undefined ? { advanceAfter } : {}),
         ...(cancelRemaining !== undefined ? { cancelRemaining } : {}),
         ...(collectionTimeout !== undefined ? { collectionTimeout } : {}),
-        decorators,
-        annotations: [],
+        decorators: mergedDecorators,
+        annotations: stepAnns,
       };
     }
 
