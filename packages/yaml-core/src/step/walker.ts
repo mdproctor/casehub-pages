@@ -1,4 +1,5 @@
 import type { MatchPattern } from '../match.js';
+import type { TemplateMatchSpec } from './template-registry.js';
 import type { CloudEventSpec } from './types.js';
 import type { FusedStageDescriptor } from './streaming-types.js';
 import { FusionPass } from './fusion-pass.js';
@@ -130,6 +131,7 @@ export interface MatchStep {
   name: string | null;
   scrutinee: string;
   cases: ResolvedMatchCase[];
+  templateSpec?: TemplateMatchSpec;
   decorators: Record<string, unknown>;
   annotations: unknown[];
 }
@@ -354,6 +356,9 @@ export class Walker {
       } else if (key === 'if' && step['then'] !== undefined) {
         structuralType = 'if';
         structuralValue = value;
+      } else if (key === 'match' && typeof value === 'object' && value !== null && !Array.isArray(value) && 'namespace' in (value as Record<string, unknown>)) {
+        structuralType = 'match-template';
+        structuralValue = value;
       } else if (key === 'match' && step['cases'] !== undefined) {
         structuralType = 'match';
         structuralValue = value;
@@ -566,6 +571,30 @@ export class Walker {
         return { pattern, guard, steps: caseSteps };
       });
       return { kind: 'match', name: stepName, scrutinee: structuralValue as string, cases, decorators: mergedDecorators, annotations: stepAnns };
+    }
+
+    if (structuralType === 'match-template') {
+      const config = structuralValue as Record<string, unknown>;
+      if (!config['on']) {
+        throw new Error(`${stepPath}: template-mode 'match' requires 'on:' handler map`);
+      }
+      const inputExpr = config['input'] as string | undefined;
+      if (!inputExpr) {
+        throw new Error(`${stepPath}: template-mode 'match' requires 'input:' expression`);
+      }
+      const namespace = String(config['namespace']);
+      const onHandlers = config['on'] as Record<string, Record<string, unknown>[]>;
+      if (Object.keys(onHandlers).length === 0) {
+        throw new Error(`${stepPath}: 'on:' must contain at least one handler`);
+      }
+      const resolvedHandlers: Record<string, ResolvedStep[]> = {};
+      for (const [templateName, handlerSteps] of Object.entries(onHandlers)) {
+        resolvedHandlers[templateName] = Walker.resolveAtDepth(handlerSteps, catalog, depth + 1, `${stepPath} → on:${templateName}`, seenNames, annotationMap, stepAddress);
+      }
+      const unmatchedRaw = config['unmatched'] as Record<string, unknown>[] | undefined;
+      const unmatchedSteps = unmatchedRaw ? Walker.resolveAtDepth(unmatchedRaw, catalog, depth + 1, `${stepPath} → unmatched`, seenNames, annotationMap, stepAddress) : [];
+      const spec: TemplateMatchSpec = { namespace, inputExpression: inputExpr, handlers: resolvedHandlers, unmatchedHandler: unmatchedSteps };
+      return { kind: 'match', name: stepName, scrutinee: '', cases: [], templateSpec: spec, decorators: mergedDecorators, annotations: stepAnns };
     }
 
     if (structuralType === 'try') {

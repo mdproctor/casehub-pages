@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Catalog, CatalogEntry, Action } from './walker.js';
+import type { Catalog, CatalogEntry, Action, MatchStep } from './walker.js';
 import { Walker, stepSuccess } from './walker.js';
 
 const noopAction: Action = {
@@ -1072,6 +1072,76 @@ describe('Walker', () => {
       expect(steps[0]!.kind).toBe('delay');
       expect((steps[0] as any).duration).toBe(0);
       expect(steps[0]!.decorators['simulation']).toBeDefined();
+    });
+  });
+
+  describe('match-template mode', () => {
+    it('resolves template-mode match step', () => {
+      const catalog = makeCatalog({ log: makeEntry('log') });
+      const steps = Walker.resolve([{
+        match: {
+          namespace: 'greetings',
+          input: '${var.text}',
+          on: {
+            greet: [{ log: 'matched greet' }],
+          },
+        },
+      }], catalog);
+      expect(steps).toHaveLength(1);
+      const step = steps[0] as MatchStep;
+      expect(step.kind).toBe('match');
+      expect(step.templateSpec).toBeDefined();
+      expect(step.templateSpec!.namespace).toBe('greetings');
+      expect(step.templateSpec!.inputExpression).toBe('${var.text}');
+      expect(step.templateSpec!.handlers['greet']).toHaveLength(1);
+    });
+
+    it('resolves unmatched handler', () => {
+      const catalog = makeCatalog({ log: makeEntry('log') });
+      const steps = Walker.resolve([{
+        match: {
+          namespace: 'ns',
+          input: '${x}',
+          on: { a: [{ log: 'a' }] },
+          unmatched: [{ log: 'nope' }],
+        },
+      }], catalog);
+      const step = steps[0] as MatchStep;
+      expect(step.templateSpec!.unmatchedHandler).toHaveLength(1);
+    });
+
+    it('defaults unmatched handler to empty', () => {
+      const catalog = makeCatalog({ log: makeEntry('log') });
+      const steps = Walker.resolve([{
+        match: {
+          namespace: 'ns',
+          input: '${x}',
+          on: { a: [{ log: 'a' }] },
+        },
+      }], catalog);
+      const step = steps[0] as MatchStep;
+      expect(step.templateSpec!.unmatchedHandler).toEqual([]);
+    });
+
+    it('throws when template-mode match missing input', () => {
+      const catalog = makeCatalog({ log: makeEntry('log') });
+      expect(() => Walker.resolve([{
+        match: { namespace: 'ns', on: { a: [{ log: 'a' }] } },
+      }], catalog)).toThrow('input');
+    });
+
+    it('throws when template-mode match missing on', () => {
+      const catalog = makeCatalog({ log: makeEntry('log') });
+      expect(() => Walker.resolve([{
+        match: { namespace: 'ns', input: '${x}' },
+      }], catalog)).toThrow('on');
+    });
+
+    it('throws when on is empty', () => {
+      const catalog = makeCatalog({ log: makeEntry('log') });
+      expect(() => Walker.resolve([{
+        match: { namespace: 'ns', input: '${x}', on: {} },
+      }], catalog)).toThrow('at least one handler');
     });
   });
 });
