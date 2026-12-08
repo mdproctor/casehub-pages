@@ -72,6 +72,12 @@ export { PluginRegistry } from './plugin-registry.js';
 export type { PluginMeta, PluginInputSpec } from './plugin-scanner.js';
 export { toKebabCase, scanPlugin } from './plugin-scanner.js';
 
+export type { VariableConstraint } from './regex-template-compiler.js';
+export { RegexTemplateCompiler, CompiledTemplate } from './regex-template-compiler.js';
+
+export type { TemplateDefinition, TemplateNamespace, TemplateMatch, UnifiedTemplateRegistry, TemplateMatchSpec } from './template-registry.js';
+export { InMemoryTemplateRegistry } from './template-registry.js';
+
 export type { InvokeHandler } from './invoke/invoke-handler.js';
 export { McpInvokeHandler } from './invoke/mcp-handler.js';
 export { RestInvokeHandler } from './invoke/rest-handler.js';
