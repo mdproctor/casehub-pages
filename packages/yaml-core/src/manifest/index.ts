@@ -27,3 +27,5 @@ export type {
   PluginManifest,
   Conflict,
 } from './schema.js';
+
+export { normalizeSchema } from './normalize-schema.js';
