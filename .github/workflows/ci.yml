@@ -66,7 +66,7 @@ jobs:
         run: yarn lint
 
       - name: Run unit tests (packages + runtime)
-        run: yarn workspace @casehubio/pages-viz run test && yarn workspace @casehubio/pages-runtime run test && yarn workspace @casehubio/pages-data run test && yarn workspace @casehubio/pages-component run test && yarn workspace @casehubio/pages-ui run test
+        run: yarn workspace @casehubio/yaml-core run test && yarn workspace @casehubio/pages-viz run test && yarn workspace @casehubio/pages-runtime run test && yarn workspace @casehubio/pages-data run test && yarn workspace @casehubio/pages-component run test && yarn workspace @casehubio/pages-ui run test
 
       - name: Setup JDK 21 (IntelliJ plugin)
         uses: actions/setup-java@v4
