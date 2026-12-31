@@ -31,3 +31,4 @@
 | [2026-12-17-mdp01-one-field-two-paths.md](2026-12-17-mdp01-one-field-two-paths.md) | 2026-12-17 | One provider field routes credential injection through browser-fetch and server-query paths |
 | [2026-12-19-mdp01-credential-entry-points.md](2026-12-19-mdp01-credential-entry-points.md) | 2026-12-19 | Credential entry points redesigned: + OAuth / + Token replace choice panel, backend stops synthesising phantom connections |
 | [2026-12-20-mp01-named-oauth-connections.md](2026-12-20-mp01-named-oauth-connections.md) | 2026-12-20 | Threading connectionName through platform OAuth verify, backend callbacks, and UI components for 1..N named connections per provider |
+| [2026-12-31-mdp01-two-generators-one-truth.md](2026-12-31-mdp01-two-generators-one-truth.md) | 2026-12-31 | Cross-repo JSON Schema validation between victools and Zod via normalization |
