@@ -2,6 +2,7 @@ type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string
 type SchemaObj = Record<string, JsonValue>;
 
 const METADATA_KEYS = new Set(['$schema', '$id', 'title', 'description']);
+const STRIPPED_KEYS = new Set(['required', 'additionalProperties', 'propertyNames']);
 
 export function normalizeSchema(schema: SchemaObj): SchemaObj {
   const defs = (schema['$defs'] as Record<string, SchemaObj> | undefined) ?? {};
@@ -40,7 +41,7 @@ function stripMetadata(node: JsonValue): JsonValue {
 
   const result: SchemaObj = {};
   for (const [key, value] of Object.entries(node as SchemaObj)) {
-    if (METADATA_KEYS.has(key)) continue;
+    if (METADATA_KEYS.has(key) || STRIPPED_KEYS.has(key)) continue;
     result[key] = stripMetadata(value);
   }
   return result;

@@ -1,0 +1,184 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$defs" : {
+    "Capability" : {
+      "type" : "object",
+      "properties" : {
+        "constraint" : {
+          "type" : [ "string", "null" ]
+        },
+        "name" : {
+          "type" : "string"
+        },
+        "namespace" : {
+          "type" : "string"
+        }
+      }
+    },
+    "Map(String,Object)-nullable" : {
+      "type" : [ "object", "null" ]
+    },
+    "PluginIdentity" : {
+      "type" : "object",
+      "properties" : {
+        "coordinates" : {
+          "type" : [ "object", "null" ],
+          "properties" : {
+            "artifactId" : {
+              "type" : "string"
+            },
+            "groupId" : {
+              "type" : "string"
+            },
+            "version" : {
+              "type" : "string"
+            }
+          }
+        },
+        "name" : {
+          "type" : "string"
+        },
+        "version" : {
+          "type" : "string"
+        }
+      }
+    },
+    "Conflict" : {
+      "$schema" : "https://json-schema.org/draft/2020-12/schema",
+      "$defs" : {
+        "PluginIdentity" : {
+          "type" : "object",
+          "properties" : {
+            "coordinates" : {
+              "type" : [ "object", "null" ],
+              "properties" : {
+                "artifactId" : {
+                  "type" : "string"
+                },
+                "groupId" : {
+                  "type" : "string"
+                },
+                "version" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "name" : {
+              "type" : "string"
+            },
+            "version" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "type" : "object",
+      "properties" : {
+        "contested" : {
+          "type" : "object",
+          "properties" : {
+            "constraint" : {
+              "type" : [ "string", "null" ]
+            },
+            "name" : {
+              "type" : "string"
+            },
+            "namespace" : {
+              "type" : "string"
+            }
+          }
+        },
+        "kind" : {
+          "type" : "string",
+          "enum" : [ "DUPLICATE_PROVIDER", "VERSION_INCOMPATIBILITY" ]
+        },
+        "provider1" : {
+          "$ref" : "#/$defs/PluginIdentity"
+        },
+        "provider2" : {
+          "$ref" : "#/$defs/PluginIdentity"
+        }
+      }
+    }
+  },
+  "type" : "object",
+  "properties" : {
+    "capabilities" : {
+      "type" : "object",
+      "properties" : {
+        "provides" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/Capability"
+          }
+        },
+        "requires" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/Capability"
+          }
+        }
+      }
+    },
+    "content" : {
+      "type" : "object",
+      "properties" : {
+        "format" : {
+          "type" : "string"
+        },
+        "location" : {
+          "type" : [ "string", "null" ]
+        },
+        "mode" : {
+          "type" : "string",
+          "enum" : [ "REFERENCED", "STORED" ]
+        }
+      }
+    },
+    "discoverability" : {
+      "type" : "object",
+      "properties" : {
+        "description" : {
+          "type" : [ "string", "null" ]
+        },
+        "inputSchema" : {
+          "$ref" : "#/$defs/Map(String,Object)-nullable"
+        },
+        "intentPatterns" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "outputSchema" : {
+          "$ref" : "#/$defs/Map(String,Object)-nullable"
+        },
+        "tags" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        }
+      }
+    },
+    "identity" : {
+      "$ref" : "#/$defs/PluginIdentity"
+    },
+    "lifecycle" : {
+      "type" : "object",
+      "properties" : {
+        "status" : {
+          "type" : "string",
+          "enum" : [ "ACTIVE", "DEPRECATED", "SUPERSEDED" ]
+        },
+        "supersededBy" : {
+          "anyOf" : [ {
+            "type" : "null"
+          }, {
+            "$ref" : "#/$defs/PluginIdentity"
+          } ]
+        }
+      }
+    }
+  }
+}
