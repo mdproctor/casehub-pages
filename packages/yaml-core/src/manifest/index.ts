@@ -31,3 +31,9 @@ export type {
 export { normalizeSchema } from './normalize-schema.js';
 
 export { toManifest, parametersToSchema } from './to-manifest.js';
+
+export {
+  PlaybookExtensionSchema, TutorialExtensionSchema,
+  getPlaybookExtension, getTutorialExtension,
+} from './extensions.js';
+export type { PlaybookExtension, TutorialExtension } from './extensions.js';
