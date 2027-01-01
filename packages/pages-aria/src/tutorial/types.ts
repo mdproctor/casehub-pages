@@ -1,20 +1,5 @@
 import type { SectionContent, PlaybookBase } from '../playbook/types.js';
 
-export interface TutorialDescriptor {
-  scenario: string;
-  title: string;
-  description: string;
-  area: string;
-  labels: string[];
-  tags: string[];
-  estimated?: string;
-  prerequisites: string[];
-  path: string;
-  contentType: 'slides-only' | 'hands-on' | 'yaml-editor';
-  target?: 'builder-shell';
-  hero?: { title: string; subtitle?: string; icon?: string };
-}
-
 export interface LearningPath {
   path: string;
   title: string;
