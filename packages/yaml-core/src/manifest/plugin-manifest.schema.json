@@ -161,6 +161,9 @@
         }
       }
     },
+    "extensions" : {
+      "type" : "object"
+    },
     "identity" : {
       "$ref" : "#/$defs/PluginIdentity"
     },

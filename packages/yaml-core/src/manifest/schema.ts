@@ -72,6 +72,7 @@ export const PluginManifestSchema = z.object({
   discoverability: PluginDiscoverabilitySchema,
   content: PluginContentSchema,
   lifecycle: PluginLifecycleSchema,
+  extensions: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
 });
 export type PluginManifest = z.infer<typeof PluginManifestSchema>;
 

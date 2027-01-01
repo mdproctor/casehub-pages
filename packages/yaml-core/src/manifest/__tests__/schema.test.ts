@@ -177,6 +177,36 @@ describe('ConflictSchema', () => {
   });
 });
 
+describe('PluginManifest extensions', () => {
+  it('passes without extensions', () => {
+    expect(PluginManifestSchema.safeParse(FULL_MANIFEST).success).toBe(true);
+  });
+
+  it('passes with empty extensions', () => {
+    expect(PluginManifestSchema.safeParse({ ...FULL_MANIFEST, extensions: {} }).success).toBe(true);
+  });
+
+  it('passes with unknown extension name (open-world)', () => {
+    const m = PluginManifestSchema.parse({ ...FULL_MANIFEST, extensions: { custom: { key: 'val' } } });
+    expect(m.extensions?.custom).toEqual({ key: 'val' });
+  });
+
+  it('passes with playbook extension data', () => {
+    const m = PluginManifestSchema.parse({
+      ...FULL_MANIFEST,
+      extensions: { playbook: { displayName: 'Test', category: 'ops' } },
+    });
+    expect(m.extensions?.playbook).toBeDefined();
+  });
+
+  it('extensions round-trips through JSON', () => {
+    const input = { ...FULL_MANIFEST, extensions: { playbook: { displayName: 'Test', category: 'ops' } } };
+    const parsed = PluginManifestSchema.parse(input);
+    const reparsed = PluginManifestSchema.parse(JSON.parse(JSON.stringify(parsed)));
+    expect(reparsed.extensions).toEqual(parsed.extensions);
+  });
+});
+
 describe('Type inference', () => {
   it('inferred PluginManifest type has expected shape', () => {
     const manifest: PluginManifest = FULL_MANIFEST;
