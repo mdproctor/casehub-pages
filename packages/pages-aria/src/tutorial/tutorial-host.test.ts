@@ -1,21 +1,37 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { TutorialDescriptor } from './types.js';
+import type { PluginManifest } from '@casehubio/yaml-core/manifest';
 import './tutorial-host.js';
 import type { PagesTutorialHost } from './tutorial-host.js';
 
-const DESCRIPTORS: TutorialDescriptor[] = [
+const MANIFESTS: PluginManifest[] = [
   {
-    scenario: 'arch-concepts', title: 'Architecture', description: 'Overview',
-    area: 'scenario-automation', labels: ['difficulty:beginner'], tags: [],
-    estimated: '15 min', prerequisites: [], path: 'tutorials/arch/tutorial.yaml',
-    contentType: 'slides-only',
-    hero: { title: 'Architecture', subtitle: 'Learn basics', icon: '◎' },
+    identity: { name: 'arch-concepts', version: '1', coordinates: null },
+    capabilities: { provides: [{ namespace: 'playbook', name: 'arch-concepts', constraint: null }], requires: [] },
+    discoverability: { description: 'Overview', intentPatterns: [], tags: [], inputSchema: null, outputSchema: null },
+    content: { mode: 'REFERENCED', format: 'yaml-playbook', location: 'tutorials/arch/tutorial.yaml' },
+    lifecycle: { status: 'ACTIVE', supersededBy: null },
+    extensions: {
+      playbook: {
+        displayName: 'Architecture', category: 'scenario-automation',
+        hero: { title: 'Architecture', subtitle: 'Learn basics', icon: '◎' },
+        estimated: '15 min',
+      },
+      tutorial: { area: 'scenario-automation', contentType: 'slides-only' as const, difficulty: 'beginner' },
+    },
   },
   {
-    scenario: 'form-auto', title: 'Form Automation', description: 'Hands-on',
-    area: 'scenario-automation', labels: ['difficulty:beginner'], tags: [],
-    estimated: '10 min', prerequisites: [], path: 'tutorials/form/tutorial.yaml',
-    contentType: 'hands-on',
+    identity: { name: 'form-auto', version: '1', coordinates: null },
+    capabilities: { provides: [{ namespace: 'playbook', name: 'form-auto', constraint: null }], requires: [] },
+    discoverability: { description: 'Hands-on', intentPatterns: [], tags: [], inputSchema: null, outputSchema: null },
+    content: { mode: 'REFERENCED', format: 'yaml-playbook', location: 'tutorials/form/tutorial.yaml' },
+    lifecycle: { status: 'ACTIVE', supersededBy: null },
+    extensions: {
+      playbook: {
+        displayName: 'Form Automation', category: 'scenario-automation',
+        estimated: '10 min',
+      },
+      tutorial: { area: 'scenario-automation', contentType: 'hands-on' as const, difficulty: 'beginner' },
+    },
   },
 ];
 
@@ -43,7 +59,7 @@ describe('pages-tutorial-host', () => {
 
   beforeEach(async () => {
     el = document.createElement('pages-tutorial-host') as PagesTutorialHost;
-    el.registry = DESCRIPTORS;
+    el.registry = MANIFESTS;
     document.body.appendChild(el);
     await el.updateComplete;
   });
@@ -53,7 +69,7 @@ describe('pages-tutorial-host', () => {
   });
 
   it('shows catalog initially', () => {
-    const catalog = el.shadowRoot?.querySelector('pages-tutorial-catalog');
+    const catalog = el.shadowRoot?.querySelector('pages-manifest-catalog');
     expect(catalog).not.toBeNull();
   });
 
@@ -73,9 +89,9 @@ describe('pages-tutorial-host', () => {
       text: () => Promise.resolve(SLIDES_YAML),
     });
 
-    const catalog = el.shadowRoot?.querySelector('pages-tutorial-catalog');
-    catalog?.dispatchEvent(new CustomEvent('tutorial-select', {
-      detail: { scenario: 'arch-concepts' },
+    const catalog = el.shadowRoot?.querySelector('pages-manifest-catalog');
+    catalog?.dispatchEvent(new CustomEvent('manifest-select', {
+      detail: { name: 'arch-concepts' },
       bubbles: true, composed: true,
     }));
 
@@ -92,7 +108,7 @@ describe('pages-tutorial-host', () => {
     const back = el.shadowRoot?.querySelector('.back-btn');
     expect(back).not.toBeNull();
 
-    const catalogAfter = el.shadowRoot?.querySelector('pages-tutorial-catalog');
+    const catalogAfter = el.shadowRoot?.querySelector('pages-manifest-catalog');
     expect(catalogAfter).toBeNull();
   });
 
@@ -102,9 +118,9 @@ describe('pages-tutorial-host', () => {
       text: () => Promise.resolve(SLIDES_YAML),
     });
 
-    const catalog = el.shadowRoot?.querySelector('pages-tutorial-catalog');
-    catalog?.dispatchEvent(new CustomEvent('tutorial-select', {
-      detail: { scenario: 'arch-concepts' },
+    const catalog = el.shadowRoot?.querySelector('pages-manifest-catalog');
+    catalog?.dispatchEvent(new CustomEvent('manifest-select', {
+      detail: { name: 'arch-concepts' },
       bubbles: true, composed: true,
     }));
 
@@ -118,7 +134,7 @@ describe('pages-tutorial-host', () => {
 
     await el.updateComplete;
 
-    const catalogBack = el.shadowRoot?.querySelector('pages-tutorial-catalog');
+    const catalogBack = el.shadowRoot?.querySelector('pages-manifest-catalog');
     expect(catalogBack).not.toBeNull();
 
     const controllerGone = el.shadowRoot?.querySelector('pages-playbook-controller');
@@ -131,9 +147,9 @@ describe('pages-tutorial-host', () => {
       text: () => Promise.resolve(SLIDES_YAML),
     });
 
-    const catalog = el.shadowRoot?.querySelector('pages-tutorial-catalog');
-    catalog?.dispatchEvent(new CustomEvent('tutorial-select', {
-      detail: { scenario: 'arch-concepts' },
+    const catalog = el.shadowRoot?.querySelector('pages-manifest-catalog');
+    catalog?.dispatchEvent(new CustomEvent('manifest-select', {
+      detail: { name: 'arch-concepts' },
       bubbles: true, composed: true,
     }));
 
@@ -180,16 +196,21 @@ steps:
     });
 
     el.registry = [{
-      scenario: 'ref-tutorial', title: 'With Ref', description: 'Test',
-      area: 'test', labels: [], tags: [], estimated: '5 min',
-      prerequisites: [], path: 'tutorials/ref/tutorial.yaml',
-      contentType: 'slides-only',
+      identity: { name: 'ref-tutorial', version: '1', coordinates: null },
+      capabilities: { provides: [], requires: [] },
+      discoverability: { description: 'Test', intentPatterns: [], tags: [], inputSchema: null, outputSchema: null },
+      content: { mode: 'REFERENCED', format: 'yaml-playbook', location: 'tutorials/ref/tutorial.yaml' },
+      lifecycle: { status: 'ACTIVE', supersededBy: null },
+      extensions: {
+        playbook: { displayName: 'With Ref', category: 'test', estimated: '5 min' },
+        tutorial: { area: 'test', contentType: 'slides-only' as const },
+      },
     }];
     await el.updateComplete;
 
-    const catalog = el.shadowRoot?.querySelector('pages-tutorial-catalog');
-    catalog?.dispatchEvent(new CustomEvent('tutorial-select', {
-      detail: { scenario: 'ref-tutorial' },
+    const catalog = el.shadowRoot?.querySelector('pages-manifest-catalog');
+    catalog?.dispatchEvent(new CustomEvent('manifest-select', {
+      detail: { name: 'ref-tutorial' },
       bubbles: true, composed: true,
     }));
 

@@ -1,11 +1,13 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
-import type { TutorialDescriptor, LearningPath, YamlEditorSection } from './types.js';
+import type { PluginManifest } from '@casehubio/yaml-core/manifest';
+import { getPlaybookExtension, getTutorialExtension } from '@casehubio/yaml-core/manifest';
+import type { LearningPath, YamlEditorSection } from './types.js';
 import { isSectioned } from '../playbook/types.js';
 import { parsePlaybook as parse } from '../playbook/parser.js';
 import { createScheduler, type PlaybookRunner } from '../playbook/scheduler.js';
 import { validateYamlStep } from './yaml-editor-runner.js';
-import './tutorial-catalog.js';
+import '../manifest-catalog/manifest-catalog.js';
 import '../controller/playbook-controller';
 import '../controller/playbook-narrative';
 
@@ -79,12 +81,12 @@ export class PagesTutorialHost extends LitElement {
     }
   `;
 
-  @property({ attribute: false }) registry: TutorialDescriptor[] = [];
+  @property({ attribute: false }) registry: PluginManifest[] = [];
   @property({ attribute: false }) paths: LearningPath[] = [];
   @property() contentBase?: string;
 
   @state() private _view: 'catalog' | 'tutorial' = 'catalog';
-  @state() private _activeTutorial: TutorialDescriptor | null = null;
+  @state() private _activeTutorial: PluginManifest | null = null;
   @state() private _error: string | null = null;
   @state() private _currentSection = 0;
   @state() private _totalSections = 0;
@@ -149,17 +151,18 @@ export class PagesTutorialHost extends LitElement {
   }
 
   private async _onTutorialSelect(e: CustomEvent): Promise<void> {
-    const scenario = e.detail.scenario as string;
-    const desc = this.registry.find(r => r.scenario === scenario);
+    const name = e.detail.name as string;
+    const desc = this.registry.find(r => r.identity.name === name);
     if (!desc) return;
 
     this._activeTutorial = desc;
     this._error = null;
 
     try {
+      const location = desc.content.location ?? '';
       const basePath = this.contentBase
-        ? `${this.contentBase}/${desc.path}`
-        : desc.path;
+        ? `${this.contentBase}/${location}`
+        : location;
       const yamlUrl = basePath;
       const resp = await fetch(yamlUrl);
       if (!resp.ok) throw new Error(`Failed to load tutorial: ${resp.status}`);
@@ -167,7 +170,8 @@ export class PagesTutorialHost extends LitElement {
       const yamlText = await resp.text();
       const parsed = parse(yamlText);
 
-      if (desc.contentType === 'yaml-editor') {
+      const contentType = getTutorialExtension(desc)?.contentType;
+      if (contentType === 'yaml-editor') {
         const yamlParsed = (await import('yaml')).parse(yamlText);
         const yamlSections = (yamlParsed.sections ?? []) as YamlEditorSection[];
         this._yamlEditorSections = yamlSections;
@@ -265,11 +269,10 @@ export class PagesTutorialHost extends LitElement {
 
   private _renderCatalog(): TemplateResult {
     return html`
-      <pages-tutorial-catalog
-        .registry=${this.registry}
-        .paths=${this.paths}
-        @tutorial-select=${(e: CustomEvent) => void this._onTutorialSelect(e)}
-      ></pages-tutorial-catalog>
+      <pages-manifest-catalog
+        .manifests=${this.registry}
+        @manifest-select=${(e: CustomEvent) => void this._onTutorialSelect(e)}
+      ></pages-manifest-catalog>
     `;
   }
 
@@ -282,18 +285,18 @@ export class PagesTutorialHost extends LitElement {
     }
 
     const desc = this._activeTutorial;
-    if (desc?.contentType === 'yaml-editor') {
+    if (desc && getTutorialExtension(desc)?.contentType === 'yaml-editor') {
       return this._renderYamlEditorTutorial(desc);
     }
 
-    const hasTarget = desc?.target === 'builder-shell';
+    const hasTarget = desc?.discoverability.tags.includes('target:builder-shell') ?? false;
 
     return html`
       <button class="back-btn" @click=${() => { this._onBack(); }}>← Back to Tutorials</button>
       ${desc ? html`
         <div class="tutorial-header">
-          <h2>${desc.hero?.icon ?? ''} ${desc.title}</h2>
-          <p>${desc.description}</p>
+          <h2>${getPlaybookExtension(desc)?.hero?.icon ?? ''} ${getPlaybookExtension(desc)?.displayName ?? desc.identity.name}</h2>
+          <p>${desc.discoverability.description ?? ''}</p>
         </div>
       ` : nothing}
       <div class="tutorial-layout ${hasTarget ? 'tutorial-layout--with-target' : ''}">
@@ -341,14 +344,14 @@ export class PagesTutorialHost extends LitElement {
     `;
   }
 
-  private _renderYamlEditorTutorial(desc: TutorialDescriptor): TemplateResult {
+  private _renderYamlEditorTutorial(desc: PluginManifest): TemplateResult {
     const section = this._yamlEditorSections[this._currentSection];
     const initialYaml = section?.initialYaml ?? '';
     return html`
       <button class="back-btn" @click=${() => { this._onBack(); }}>← Back to Tutorials</button>
       <div class="tutorial-header">
-        <h2>${desc.hero?.icon ?? ''} ${desc.title}</h2>
-        <p>${section?.title ?? desc.description}</p>
+        <h2>${getPlaybookExtension(desc)?.hero?.icon ?? ''} ${getPlaybookExtension(desc)?.displayName ?? desc.identity.name}</h2>
+        <p>${section?.title ?? desc.discoverability.description ?? ''}</p>
       </div>
       <div class="tutorial-layout">
         <div class="tutorial-main">
